@@ -10,6 +10,7 @@ using LinearAlgebra
 using GridapEmbedded
 using GridapEmbedded.Interfaces
 using GridapEmbedded.Interfaces: SubFaceTriangulation, SubCellTriangulation, SubFacetTriangulation
+using Gridap.TensorValues: ExteriorFormValue
 
 # Df = Dp-2: one segment inside every cell of a TET mesh, glued to the cells (Dr = Dp = 3)
 
@@ -149,5 +150,25 @@ for Dp in 2:3, Dr in 1:Dp, Df in 0:Dr
   @test sum(∫(flin)dΣ) ≈ exact rtol=1e-12
   @test sum(∫(fΛ)dΣ) ≈ exact rtol=1e-12
 end
+
+# An embedded boundary takes the orientation its domain induces, whatever the
+# side its pieces come from: ∫_Ω 𝑑ω = ∫_Γ tr(ω), for ω = x dy - y dx and
+# 𝑑ω = 2 dx∧dy.
+R = 0.5
+geo = setdiff(disk(R,x0=Point(0.0,0.0)), disk(R,x0=Point(-0.5R,0.5R)))
+bgmodel = CartesianDiscreteModel(Point(-1.01R,-1.01R),Point(1.01R,1.01R),(20,20))
+cutgeo = cut(bgmodel,geo)
+Ωa = Triangulation(cutgeo,ACTIVE)
+Ω = Triangulation(cutgeo,PHYSICAL)
+Γ = EmbeddedBoundary(cutgeo)
+@test Γ isa SubFacetTriangulation
+@test all(isone ∘ abs, get_cell_orientation(Γ))
+trΓ = get_trace_operator(Γ,Ωa)
+ω = CellField(x -> ExteriorFormValue{1,2}(-x[2],x[1]),Ωa)
+@test sum(∫( trΓ(ω) )Measure(Γ,2)) ≈ 2*sum(∫(1)Measure(Ω,2))
+
+# A level set vanishing at mesh nodes cuts out subfacets of zero measure
+Γ0 = EmbeddedBoundary(cut(CartesianDiscreteModel((-1,1,-1,1),(4,4)),disk(0.5)))
+@test all(isone ∘ abs, get_cell_orientation(Γ0))
 
 end # module

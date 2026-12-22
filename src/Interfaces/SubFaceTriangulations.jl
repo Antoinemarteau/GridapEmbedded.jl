@@ -73,6 +73,21 @@ end
 
 _ref_dim(::SubFaceData{Df,Dr}) where {Df,Dr} = Dr
 
+# Orientation induced by the normal to the subfacets:
+#   `sgn(det[n; t₁; …; t_{Dp-1}])`
+# where `tᵢ = xᵢ₊₁ - x₁` are the tangents of the affine map of a subfacet.
+function get_cell_orientation(trian::SubFacetTriangulation)
+  normals = trian.subfaces.cell_to_normal
+  @notimplementedif isnothing(normals) "Normals of `trian` are needed to compute the orientation induced to subfacets"
+  map(_normal_induced_orientation, normals, get_cell_coordinates(trian.subgrid))
+end
+
+function _normal_induced_orientation(n::VectorValue{D}, x) where D
+  M = tensor_from_rows(n, ntuple(i -> x[i+1] - x[1], Val(D-1))...)
+  d = det(M)
+  d < 0 ? -one(d) : one(d)
+end
+
 function move_contributions(scell_to_val::AbstractArray,strian::SubFaceTriangulation)
   model = get_background_model(strian)
   ncells = num_cells(model)

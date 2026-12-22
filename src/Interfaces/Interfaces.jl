@@ -41,6 +41,8 @@ using Gridap.Geometry: restrict
 import Gridap.CellData: get_normal_vector
 import Gridap.CellData: get_tangent_vector
 import Gridap.Geometry: get_facet_normal
+import Gridap.Geometry: get_cell_orientation
+using Gridap.TensorValues: tensor_from_rows
 
 using GridapEmbedded.CSG
 
